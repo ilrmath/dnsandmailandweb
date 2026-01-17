@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>ネットワーク通信の仕組み：DNSからデータ受信まで</title>
+  <title>ネットワーク通信の仕組み（大文字・高視認性版）</title>
   <style>
     :root {
       --bg: #1a202c;
@@ -15,72 +15,102 @@
     }
     body {
       margin: 0; font-family: "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg); color: var(--text); padding: 20px;
+      background: var(--bg); color: var(--text); padding: 10px;
     }
-    h1 { font-size: 20px; border-bottom: 2px solid #4a5568; margin-bottom: 20px; padding-bottom: 10px;}
+    h1 { 
+      font-size: 18px; 
+      border-bottom: 1px solid #4a5568; 
+      margin: 0 0 10px 0; 
+      padding-bottom: 5px;
+    }
 
-    .container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .container { 
+      max-width: 1000px; margin: 0 auto; 
+      display: flex; flex-direction: column; gap: 10px; 
+    }
     
+    /* タブボタンの文字も少し大きく */
     .tabs { display: flex; gap: 10px; }
     .tab-btn {
-      flex: 1; padding: 15px; border: none; border-radius: 8px;
+      flex: 1; padding: 12px; border: none; border-radius: 8px;
       background: #4a5568; color: #a0aec0; font-weight: bold; cursor: pointer; transition: 0.3s;
-      font-size: 16px;
+      font-size: 16px; /* 文字サイズUP */
     }
     .tab-btn.active.web { background: var(--https); color: #1a202c; }
     .tab-btn.active.mail { background: var(--smtp); color: #1a202c; }
 
     .stage-panel {
-      background: var(--panel); border-radius: 12px; padding: 20px;
-      position: relative; height: 500px; overflow: hidden;
+      background: var(--panel); border-radius: 12px; 
+      position: relative; 
+      height: 340px; /* アイコンが大きくなった分、20pxだけ高さを確保 */
+      overflow: hidden;
       border: 2px solid #4a5568;
     }
     
-    .device { position: absolute; width: 140px; text-align: center; font-weight: bold; transition: 0.5s; z-index: 2; }
-    .device-icon { font-size: 50px; display: block; margin-bottom: 5px; }
-    .device-label { background: rgba(0,0,0,0.6); padding: 6px; border-radius: 4px; font-size: 14px; }
-    .ip-tag { font-family: monospace; color: #a0aec0; font-size: 11px; display: block; margin-top: 5px; }
+    /* デバイス（PCやサーバ）の表示を大きく */
+    .device { 
+        position: absolute; width: 160px; text-align: center; 
+        font-weight: bold; transition: 0.5s; z-index: 2; 
+    }
+    .device-icon { font-size: 55px; display: block; margin-bottom: 2px; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    .device-label { 
+        background: rgba(0,0,0,0.7); padding: 6px; border-radius: 6px; 
+        font-size: 15px; /* 文字サイズUP */
+    }
+    .ip-tag { 
+        font-family: monospace; color: #cbd5e0; 
+        font-size: 13px; /* 文字サイズUP */
+        display: block; margin-top: 2px; text-shadow: 1px 1px 0 #000;
+    }
 
-    .d-pc    { bottom: 40px; left: 40px; }
-    .d-mysmtp { bottom: 40px; left: 350px; } 
-    .d-dns   { top: 40px; left: 350px; }
-    .d-srv   { top: 40px; right: 40px; opacity: 0.2; }
+    /* 配置（アイコンが大きいので少し外側に寄せる） */
+    .d-pc    { bottom: 20px; left: 20px; }
+    .d-mysmtp { bottom: 20px; left: 340px; } 
+    .d-dns   { top: 20px; left: 340px; }
+    .d-srv   { top: 20px; right: 20px; opacity: 0.3; }
 
-    /* パケット設定 */
+    /* 移動するパケットと吹き出しを特大に */
     .packet {
-      position: absolute; width: 80px; height: 80px;
+      position: absolute; width: 100px; height: 100px;
       display: flex; align-items: center; justify-content: center;
-      z-index: 10; opacity: 0; font-size: 60px;
+      z-index: 20; opacity: 0; 
+      font-size: 70px; /* 絵文字サイズ特大 */
+      filter: drop-shadow(0 5px 15px rgba(0,0,0,0.5));
     }
     .p-label {
-      position: absolute; top: -45px; left: 50%; transform: translateX(-50%);
-      background: var(--dns); color: #000; font-size: 16px; padding: 6px 14px;
-      border-radius: 8px; font-weight: bold; white-space: nowrap;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+      position: absolute; top: -40px; left: 50%; transform: translateX(-50%);
+      background: var(--dns); color: #000; 
+      font-size: 18px; /* 吹き出し文字サイズ特大 */
+      padding: 6px 16px;
+      border-radius: 8px; font-weight: 800; white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.8);
       border: 3px solid #fff;
     }
 
+    /* 説明文も見やすく */
     .info-box {
-      background: rgba(0,0,0,0.4); padding: 20px; border-radius: 12px;
-      font-size: 16px; line-height: 1.6; border-left: 6px solid #718096;
-      min-height: 140px;
+      background: rgba(0,0,0,0.4); padding: 15px; border-radius: 8px;
+      font-size: 16px; /* 文字サイズUP */
+      line-height: 1.5; border-left: 6px solid #718096;
+      min-height: 110px;
     }
-    .info-title { font-weight: bold; margin-bottom: 8px; font-size: 22px; }
+    .info-title { font-weight: bold; margin-bottom: 5px; font-size: 20px; }
 
-    .controls { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    .controls { display: grid; grid-template-columns: 200px 1fr; gap: 15px; }
     .action-btn {
-      padding: 20px; border: none; border-radius: 8px; cursor: pointer;
-      font-weight: bold; font-size: 18px; transition: 0.2s;
+      padding: 0; border: none; border-radius: 8px; cursor: pointer;
+      font-weight: bold; font-size: 20px; transition: 0.2s;
       box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+      display: flex; align-items: center; justify-content: center;
     }
     .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-    .found { opacity: 1 !important; filter: drop-shadow(0 0 15px rgba(255,255,255,0.7)); }
+    .found { opacity: 1 !important; filter: drop-shadow(0 0 20px rgba(255,255,255,0.8)); }
     
-    /* PC内での画像表示用 */
+    /* PC画面内の表示 */
     .pc-screen {
-        position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-        width: 40px; height: 30px; background: #fff; border-radius: 2px;
-        display: none; font-size: 20px; line-height: 30px; text-align: center;
+        position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+        width: 44px; height: 32px; background: #fff; border-radius: 3px;
+        display: none; font-size: 22px; line-height: 32px; text-align: center;
     }
   </style>
 </head>
@@ -97,16 +127,19 @@
   <div id="stage" class="stage-panel">
     <div class="device d-pc" id="pc">
       <div class="pc-screen" id="webPage">🖼️</div>
-      <span class="device-icon">💻</span><div class="device-label">あなたのPC</div>
+      <span class="device-icon">💻</span>
+      <div class="device-label">あなたのPC</div>
     </div>
     
     <div class="device d-mysmtp" id="mysmtp" style="display:none;">
-      <span class="device-icon">📮</span><div class="device-label">送信メールサーバ</div>
+      <span class="device-icon">📮</span>
+      <div class="device-label">送信メールサーバ</div>
       <span class="ip-tag">smtp.your-isp.jp</span>
     </div>
 
     <div class="device d-dns" id="dns">
-      <span class="device-icon">📋</span><div class="device-label">DNSサーバ</div>
+      <span class="device-icon">📋</span>
+      <div class="device-label">DNSサーバ</div>
       <span class="ip-tag">8.8.8.8</span>
     </div>
 
@@ -131,7 +164,7 @@
 <script>
   let mode = 'web';
   let active = false;
-  const SPEED = 2500; 
+  const SPEED = 2000; 
 
   function setMode(m) {
     if(active) return;
@@ -160,15 +193,18 @@
     p.className = 'packet';
     p.innerHTML = `${icon}<div class="p-label" style="background:${labelColor||'#f6e05e'}">${label}</div>`;
     document.getElementById('stage').appendChild(p);
+    
     const s = getPos(from), e = getPos(to);
-    p.style.left = (s.x-40)+'px'; p.style.top = (s.y-40)+'px';
+    // パケットサイズ100pxの半分(50px)を引いて中心合わせ
+    p.style.left = (s.x-50)+'px'; p.style.top = (s.y-50)+'px';
+    
     return new Promise(res => {
       p.animate([
         {opacity:0, transform:'scale(0.5) translate(0,0)'},
         {opacity:1, offset: 0.1},
         {opacity:1, transform: `translate(${e.x-s.x}px,${e.y-s.y}px)`}
       ],{duration:dur, easing:'ease-in-out', fill:'forwards'})
-       .onfinish = () => { setTimeout(() => { p.remove(); res(); }, 300); };
+       .onfinish = () => { setTimeout(() => { p.remove(); res(); }, 200); };
     });
   }
 
@@ -183,34 +219,34 @@
 
     if(mode === 'web') {
       info.innerHTML = "<b>① IP取得を依頼</b><br>PCがDNSへ「このURLのIPアドレスを教えて」とリクエスト。";
-      await move('❓', 'IPアドレスは？', 'pc', 'dns', SPEED);
+      await move('❓', 'IPは？', 'pc', 'dns', SPEED);
       
       info.innerHTML = "<b>② DNSから回答</b><br>DNSがWebサーバのIPアドレス 157.7.x.x を教えてくれます。";
-      await move('💡', 'IP: 157.7.x.x', 'dns', 'pc', SPEED);
+      await move('💡', 'IP: 157.7...', 'dns', 'pc', SPEED);
       
       target.classList.add('found');
       info.innerHTML = "<b>③ 接続確立</b><br>判明したIPアドレス宛に、ページ情報の送信をリクエスト。";
-      await move('🔒', 'ページをください', 'pc', 'target', SPEED, '#68d391');
+      await move('🔒', 'ページ要求', 'pc', 'target', SPEED, '#68d391');
 
       info.innerHTML = "<b>④ データ受信</b><br>Webサーバから画像データ（HTML/画像）が送られてきます。";
       await move('🖼️', '画像データ', 'target', 'pc', SPEED, '#68d391');
       webPage.style.display = 'block';
-      info.innerHTML += "<br>✅ <span style='color:var(--https); font-weight:bold;'>Webページが表示されました！</span>";
+      info.innerHTML += "<br>✅ <span style='color:var(--https); font-weight:bold;'>表示完了！</span>";
 
     } else {
       info.innerHTML = "<b>① メール送信</b><br>PCはまず、自分の送信メールサーバにメールを預けます。";
       await move('📧', 'メール送信', 'pc', 'mysmtp', SPEED, '#f6ad55');
 
       info.innerHTML = "<b>② IP取得を依頼</b><br>送信サーバがDNSへ「配送先のメールサーバのIPは？」と確認。";
-      await move('❓', '配送先のIPは？', 'mysmtp', 'dns', SPEED);
+      await move('❓', '配送先IP？', 'mysmtp', 'dns', SPEED);
 
       info.innerHTML = "<b>③ DNSから回答</b><br>DNSが相手先のIPアドレス 172.217.x.x を教えます。";
-      await move('💡', 'IP: 172.217.x.x', 'dns', 'mysmtp', SPEED);
+      await move('💡', 'IP: 172.2...', 'dns', 'mysmtp', SPEED);
 
       target.classList.add('found');
       info.innerHTML = "<b>④ メールの転送</b><br>判明したIPアドレスへ向けて、メールを転送（中継）します。";
-      await move('📧', 'メールを転送', 'mysmtp', 'target', SPEED, '#f6ad55');
-      info.innerHTML += "<br>✅ <span style='color:var(--smtp); font-weight:bold;'>相手のサーバに届きました！</span>";
+      await move('📧', 'メール転送', 'mysmtp', 'target', SPEED, '#f6ad55');
+      info.innerHTML += "<br>✅ <span style='color:var(--smtp); font-weight:bold;'>送信完了！</span>";
     }
 
     active = false;
